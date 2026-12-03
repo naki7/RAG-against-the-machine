@@ -13,3 +13,8 @@
 [Abstract Syntax Trees](https://docs.python.org/3/library/ast.html)
 [Text Splitting - Chunking Strategies](https://docs.langchain.com/oss/python/integrations/splitters/index)
 [Chunking in LLMs](https://www.pinecone.io/learn/chunking-strategies/)
+
+### Retrieval
+[Elasticsearch](https://www.elastic.co/docs/solutions/search/full-text/how-full-text-works)
+[TF-IDF](https://en.wikipedia.org/wiki/Tf%E2%80%93idf)
+[BM25 and Elasticsearch](https://www.elastic.co/blog/practical-bm25-part-2-the-bm25-algorithm-and-its-variables)
