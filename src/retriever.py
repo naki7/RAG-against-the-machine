@@ -27,35 +27,42 @@ def bm_retriever() -> list[Any]:
             f(qi,D)[f(qi of CurrDoc)] * (k1[1.2] + 1)/
             /f(qi,D) + k1 * (1 - b[0.75] + b * (currFieldLen/totalAvgFieldLen))
     """
-
+    query = query.rstrip('?')
+    query = query.lower()
     terms = query.split()
+    norm_docs = []
+    # terms[-1] = terms[-1].rstrip('?')
     # num_terms = len(terms)
     num_docs = len(documents)
     idfs = {}
 
     avg_len = 0
     for doc in documents:
+        norm_docs.append(doc.lower())
         avg_len += len(doc)
     avg_len = avg_len / num_docs
 
     for term in terms:
         total = 0
-        for doc in documents:
+        for doc in norm_docs:
             if doc.count(term) > 0:
                 total += 1
         idfs[term] = total
 
-    for i in range(0, num_docs):
+    i = 0
+    for doc in norm_docs:
         results[i] = 0
+        # print(doc)
         for idf in idfs:
             count = doc.count(idf)
-            print(idf, count)
+            # print(idf, count)
             if count != 0:
                 value = log((num_docs + 1) / (idfs[idf] + 1))
-                print(num_docs, idfs[idf], value)
+                # print(num_docs, idfs[idf], value)
                 result = value * ((count * (2.2)) / (count) + 1.2 * (1 - 0.75 + (0.75 * (len(doc) / avg_len))))
-                print(result)
+                # print(result)
                 results[i] += result
+        i += 1
 
     return results
 
