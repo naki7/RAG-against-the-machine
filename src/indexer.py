@@ -25,10 +25,10 @@ def ingest() -> dict[str, Any]:
     results['py'] = file_organizer(py_files)
     results['txt'] = file_organizer(txt_files)
 
-    for file_type in results:
-        temp = {location: content[:25] for location, content in results[file_type].items()}
-        for file in temp:
-            print(file, " - ", temp[file][:10])
+    # for file_type in results:
+    #     temp = {location: content[:25] for location, content in results[file_type].items()}
+        # for file in temp:
+            # print(file, " - ", temp[file][:10])
 
     return results
 
@@ -109,12 +109,13 @@ def py_chunker(content: str, size: int) -> int:
 def txt_chunker(raw_data: str, size: int) -> int:
     i = size - 1
 
-    while raw_data[i - 4: i] != '\n\n' and i > 1:
+    while raw_data[i - 1: i] != '\n' and i > 1:
         i -= 1
-    if raw_data[i - 4: i] == '\n\n':
+    if raw_data[i - 1: i] == '\n':
+        # print('--', raw_data[i - 2: i + 1], '__')
         return i
     else:
-        return size
+        return len(raw_data)
 
 
 def main_chunker(file_type: str, raw_data: list[str, str],
@@ -136,16 +137,25 @@ def main_chunker(file_type: str, raw_data: list[str, str],
             chunk_len = py_chunker(window, size)
         elif file_type == 'txt':
             chunk_len = txt_chunker(window, size)
-        if len(remaining_content) < size and size == chunk_len:
+        if len(remaining_content) < size and size <= chunk_len:
             chunk_len = len(remaining_content)
+        buffer_i = 0
+        if start_i > 0:
+            buffer_i = 1
         results.append({
                 'path': path,
                 'content': window[:chunk_len],
-                'start_i': start_i,
+                'start_i': start_i + buffer_i,
                 'end_i': start_i + chunk_len
             })
         remaining_content = remaining_content[chunk_len:]
-        start_i += chunk_len + 1
+        start_i += chunk_len
+
+    # print('--', results[-1]['content'], '__')
+    # for result in results:
+    #     print(result['content'])
+    # for result in results:
+    #     print(len(result['content']), result['start_i'], result['end_i'])
 
     return results
 
@@ -156,26 +166,29 @@ def main() -> None:
     if size is None:
         size = 2000
     chunks = []
-    # if raw_data.get('md') is not None:
-    #     for file in raw_data['md']:
-    #         chunks.append(main_chunker('md', [file, raw_data['md'][file]], size))
-    # if raw_data.get('py') is not None:
-    #     for file in raw_data['py']:
-    #         chunks.append(main_chunker('py', [file, raw_data['py'][file]], size))
+    if raw_data.get('md') is not None:
+        for file in raw_data['md']:
+            chunks.append(main_chunker('md', [file, raw_data['md'][file]], size))
+    if raw_data.get('py') is not None:
+        for file in raw_data['py']:
+            chunks.append(main_chunker('py', [file, raw_data['py'][file]], size))
     if raw_data.get('txt') is not None:
         for file in raw_data['txt']:
             chunks.append(main_chunker('txt', [file, raw_data['txt'][file]], size))
     # act_len = len("# Security Policy\n\n## Reporting security issues\n\nPlease report security issues privately using [the vulnerability submission form](https://github.com/vllm-project/vllm/security/advisories/new).\n\n## Issue triage\n\nReports will then be triaged by the [vulnerability management team](https://docs.vllm.ai/en/latest/contributing/vulnerability_management.html).\n\n## Threat model\n\nPlease see the [Security Guide in the vLLM documentation](https://docs.vllm.ai/en/latest/usage/security.html) for more information on vLLM's security assumptions and recommendations.\n\nPlease see [PyTorch's Security Policy](https://github.com/pytorch/pytorch/blob/main/SECURITY.md) for more information and recommendations on how to securely interact with models.\n\n## Issue severity\n\nWe will determine the risk of each issue, taking into account our experience dealing with past issues, versions affected, common defaults, and use cases. We use the following severity categories:\n\n### CRITICAL Severity\n\nVulnerabilities that allow remote attackers to execute arbitrary code, take full control of the system, or significantly compromise confidentiality, integrity, or availability without any interaction or privileges needed, examples include remote code execution via network, deserialization issues that allow exploit chains. Generally those issues which are rated as CVSS  ≥\u202f9.0.\n\n### HIGH Severity\n\nSerious security flaws that allow elevated impact—like RCE in specific, limited contexts or significant data loss—but require advanced conditions or some trust, examples include RCE in advanced deployment modes (e.g. multi-node), or high impact issues where some sort of privileged network access is required. These issues typically have CVSS scores between 7.0 and 8.9\n\n### MODERATE Severity\n\nVulnerabilities that cause denial of service or partial disruption, but do not allow arbitrary code execution or data breach and have limited impact. These issues have a CVSS rating between 4.0 and 6.9\n\n### LOW Severity\n\nMinor iss")
     # print(act_len)
     # print(chunks[0][0], chunks[0][1])
-    print(len(chunks))
-    for chunk in chunks:
-        for i in range(0, len(chunk)):
-            print(len(chunk), chunk[i]['path'], len(chunk[i]['content']), chunk[i]['start_i'], chunk[i]['end_i'])
+    # total_chunks = 0
+    # print('total files:', len(chunks))
+    # for chunk in chunks:
+    #     total_chunks += len(chunk)
+        # for i in range(0, len(chunk)):
+        #     print(len(chunk), chunk[i]['path'], len(chunk[i]['content']), chunk[i]['start_i'], chunk[i]['end_i'])
             # if chunk[i]['path'] == 'data/raw/vllm-0.10.1/benchmarks/sonnet.txt':
             #     (chunk[i]['content'])
-    print(len(raw_data['txt']['data/raw/vllm-0.10.1/benchmarks/sonnet.txt']))
-    print(len(raw_data['txt']['data/raw/vllm-0.10.1/benchmarks/multi_turn/requirements.txt']))
+    # print('total chunks:', total_chunks)
+    # print(len(raw_data['txt']['data/raw/vllm-0.10.1/benchmarks/sonnet.txt']))
+    # print(len(raw_data['txt']['data/raw/vllm-0.10.1/benchmarks/multi_turn/requirements.txt']))
     # for file in raw_data['txt']:
     #     try:
     #         print(file)
