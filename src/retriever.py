@@ -1,8 +1,16 @@
+import json
 from typing import Any
 from math import log
 
 
-def bm_retriever() -> list[Any]:
+def load_chunks(path: str) -> Any:
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+
+def bm_retriever(k: int) -> list[Any]:
+    chunks = load_chunks('./data/processed/index.json')
     documents = [
         "The server starts using the start method.",
         "The database connection is configured here.",
@@ -30,50 +38,59 @@ def bm_retriever() -> list[Any]:
     query = query.rstrip('?')
     query = query.lower()
     terms = query.split()
-    norm_docs = []
+    norm_chunks = []
     # terms[-1] = terms[-1].rstrip('?')
     # num_terms = len(terms)
-    num_docs = len(documents)
+    num_chunks = 0
+    for file in chunks:
+        num_chunks += len(file)
     idfs = {}
 
     avg_len = 0
-    for doc in documents:
-        norm_docs.append(doc.lower())
-        avg_len += len(doc)
-    avg_len = avg_len / num_docs
+    for chunk in chunks:
+        norm_chunks.append(chunk['content'].lower())
+        avg_len += len(chunk)
+    avg_len = avg_len / num_chunks
 
     for term in terms:
         total = 0
-        for doc in norm_docs:
-            if doc.count(term) > 0:
+        for chunk in norm_chunks:
+            if chunk.count(term) > 0:
                 total += 1
         idfs[term] = total
 
     i = 0
-    for doc in norm_docs:
+    for chunk in norm_chunks:
         results[i] = 0
         # print(doc)
         for idf in idfs:
-            count = doc.count(idf)
+            count = chunk.count(idf)
             # print(idf, count)
             if count != 0:
-                value = log((num_docs + 1) / (idfs[idf] + 1))
-                # print(num_docs, idfs[idf], value)
-                result = value * ((count * (2.2)) / (count) + 1.2 * (1 - 0.75 + (0.75 * (len(doc) / avg_len))))
+                value = log((num_chunks + 1) / (idfs[idf] + 1))
+                # print(num_chunks, idfs[idf], value)
+                result = value * ((count * (2.2)) / (count) + 1.2 * (1 - 0.75 + (0.75 * (len(chunk) / avg_len))))
                 # print(result)
                 results[i] += result
         i += 1
 
-    results = {key: value for key, value in filter(lambda item: item[1] > 0, results.items())}
-    results = {key: value for key, value in sorted(results.items(), key=lambda item: item[1] > 0)}
+    filtered = {key: value for key, value in filter(lambda item: item[1] > 0, results.items())}
+    sorted_results = {key: value for key, value in sorted(filtered.items(), key=lambda item: item[1], reverse= True)}
 
-    return results
+    top_k = []
+    for curr_k in sorted_results.items():
+        top_k.append(chunks[curr_k[0]])
+        k -= 1
+        if k == 0:
+            break
+
+    return top_k
 
 
 def main() -> None:
-    results = bm_retriever()
+    results = bm_retriever(5)
 
-    print(results)
+    # print(results)
 
 
 if __name__ == "__main__":
