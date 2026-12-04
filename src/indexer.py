@@ -1,5 +1,27 @@
 from pathlib import Path
 from typing import Any
+import json
+
+
+def check_directory(path: str | Path) -> None:
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+
+
+def write_index(chunks: Any, path: str | Path) -> None:
+    check_directory(path)
+    final_chunk = chunks[-1][-1]
+
+    with open(path, 'w', encoding="utf-8") as file:
+        file.write('[\n')
+        for file_type in chunks:
+            for doc in file_type:
+                json.dump(doc, file, indent=2)
+                if doc != final_chunk:
+                    file.write(',\n')
+                else:
+                    file.write('\n')
+        file.write(']')
+    print(f'{path} successfully written.')
 
 
 def file_organizer(files: list[Any]) -> dict[str, str]:
@@ -175,6 +197,7 @@ def main() -> None:
     if raw_data.get('txt') is not None:
         for file in raw_data['txt']:
             chunks.append(main_chunker('txt', [file, raw_data['txt'][file]], size))
+    write_index(chunks, './data/processed/index.json')
     # act_len = len("# Security Policy\n\n## Reporting security issues\n\nPlease report security issues privately using [the vulnerability submission form](https://github.com/vllm-project/vllm/security/advisories/new).\n\n## Issue triage\n\nReports will then be triaged by the [vulnerability management team](https://docs.vllm.ai/en/latest/contributing/vulnerability_management.html).\n\n## Threat model\n\nPlease see the [Security Guide in the vLLM documentation](https://docs.vllm.ai/en/latest/usage/security.html) for more information on vLLM's security assumptions and recommendations.\n\nPlease see [PyTorch's Security Policy](https://github.com/pytorch/pytorch/blob/main/SECURITY.md) for more information and recommendations on how to securely interact with models.\n\n## Issue severity\n\nWe will determine the risk of each issue, taking into account our experience dealing with past issues, versions affected, common defaults, and use cases. We use the following severity categories:\n\n### CRITICAL Severity\n\nVulnerabilities that allow remote attackers to execute arbitrary code, take full control of the system, or significantly compromise confidentiality, integrity, or availability without any interaction or privileges needed, examples include remote code execution via network, deserialization issues that allow exploit chains. Generally those issues which are rated as CVSS  ≥\u202f9.0.\n\n### HIGH Severity\n\nSerious security flaws that allow elevated impact—like RCE in specific, limited contexts or significant data loss—but require advanced conditions or some trust, examples include RCE in advanced deployment modes (e.g. multi-node), or high impact issues where some sort of privileged network access is required. These issues typically have CVSS scores between 7.0 and 8.9\n\n### MODERATE Severity\n\nVulnerabilities that cause denial of service or partial disruption, but do not allow arbitrary code execution or data breach and have limited impact. These issues have a CVSS rating between 4.0 and 6.9\n\n### LOW Severity\n\nMinor iss")
     # print(act_len)
     # print(chunks[0][0], chunks[0][1])
