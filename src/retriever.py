@@ -64,6 +64,9 @@ def bm_retriever() -> list[Any]:
                 results[i] += result
         i += 1
 
+    results = {key: value for key, value in filter(lambda item: item[1] > 0, results.items())}
+    results = {key: value for key, value in sorted(results.items(), key=lambda item: item[1] > 0)}
+
     return results
 
 
