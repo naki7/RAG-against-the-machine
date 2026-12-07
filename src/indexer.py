@@ -21,7 +21,7 @@ def write_index(chunks: Any, path: str | Path) -> None:
                 else:
                     file.write('\n')
         file.write(']')
-    print(f'{path} successfully written.')
+    # print(f'{path} successfully written.')
 
 
 def file_organizer(files: list[Any]) -> dict[str, str]:
@@ -182,11 +182,8 @@ def main_chunker(file_type: str, raw_data: list[str, str],
     return results
 
 
-def main() -> None:
+def indexer(size: int) -> None:
     raw_data = ingest()
-    size = None
-    if size is None:
-        size = 2000
     chunks = []
     if raw_data.get('md') is not None:
         for file in raw_data['md']:
@@ -219,6 +216,3 @@ def main() -> None:
     #     except ValueError:
     #         print('none')
     # print(raw_data['txt']['data/raw/vllm-0.10.1/CMakeLists.txt'])
-
-if __name__ == "__main__":
-    main()

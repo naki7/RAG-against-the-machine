@@ -1,6 +1,7 @@
 import json
 from typing import Any
 from math import log
+from models import MinimalSource, MinimalSearchResults
 
 
 def load_chunks(path: str) -> Any:
@@ -9,14 +10,13 @@ def load_chunks(path: str) -> Any:
 
 
 
-def bm_retriever(k: int) -> list[Any]:
+def bm_retriever(query: str, k: int) -> list[Any]:
     chunks = load_chunks('./data/processed/index.json')
-    documents = [
-        "The server starts using the start method.",
-        "The database connection is configured here.",
-        "The API server handles incoming requests.",
-    ]
-    query = "How does the server start?"
+    # documents = [
+    #     "The server starts using the start method.",
+    #     "The database connection is configured here.",
+    #     "The API server handles incoming requests.",
+    # ]
     results = {}
 
     """
@@ -79,7 +79,11 @@ def bm_retriever(k: int) -> list[Any]:
 
     top_k = []
     for curr_k in sorted_results.items():
-        top_k.append(chunks[curr_k[0]])
+        chunk = MinimalSource(
+            file_path=chunks[curr_k[0]]["path"],
+            first_character_index=chunks[curr_k[0]]["start_i"],
+            last_character_index=chunks[curr_k[0]]["end_i"])
+        top_k.append(chunk)
         k -= 1
         if k == 0:
             break
@@ -87,11 +91,17 @@ def bm_retriever(k: int) -> list[Any]:
     return top_k
 
 
-def main() -> None:
-    results = bm_retriever(5)
+def retriever(queries: str | list[Any],
+              k: int) -> MinimalSource | list[MinimalSource]:
+    if type(queries) == str:
+        return bm_retriever(queries, k)
+    search_results = []
+    for query in queries['rag_questions']:
+        result = MinimalSearchResults(
+            question_id=query['question_id'],
+            question=query['question'],
+            retrieved_sources=bm_retriever(query['question'], k)
+        )
+        search_results.append(result)
 
-    # print(results)
-
-
-if __name__ == "__main__":
-    main()
+    return search_results
