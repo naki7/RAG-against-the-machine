@@ -79,10 +79,12 @@ def bm_retriever(query: str, k: int) -> list[Any]:
 
     top_k = []
     for curr_k in sorted_results.items():
-        chunk = MinimalSource(
-            file_path=chunks[curr_k[0]]["path"],
-            first_character_index=chunks[curr_k[0]]["start_i"],
-            last_character_index=chunks[curr_k[0]]["end_i"])
+        chunk = {
+            "file_path": chunks[curr_k[0]]["path"],
+            "first_character_index": chunks[curr_k[0]]["start_i"],
+            "last_character_index": chunks[curr_k[0]]["end_i"]
+            }
+        validated_chunk = MinimalSource.model_validate(chunk)
         top_k.append(chunk)
         k -= 1
         if k == 0:
@@ -97,11 +99,12 @@ def retriever(queries: str | list[Any],
         return bm_retriever(queries, k)
     search_results = []
     for query in queries['rag_questions']:
-        result = MinimalSearchResults(
-            question_id=query['question_id'],
-            question=query['question'],
-            retrieved_sources=bm_retriever(query['question'], k)
-        )
+        result = {
+            "question_id": query['question_id'],
+            "question": query['question'],
+            "retrieved_sources": bm_retriever(query['question'], k)
+        }
+        validated_result = MinimalSearchResults.model_validate(result)
         search_results.append(result)
 
     return search_results

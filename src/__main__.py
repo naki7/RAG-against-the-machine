@@ -40,9 +40,8 @@ class RAG():
                        save_directory: str) -> None:
         # Now do POST
         dataset = read_json(dataset_path)
-        search_results = StudentSearchResults(
-            search_results=retriever(dataset, k), k=k
-            )
+        search_results = {"search_results": retriever(dataset, k), "k": k}
+        validated_results = StudentSearchResults.model_validate(search_results)
         file_name = f'{save_directory}/{Path(dataset_path).name}'
         write_json(search_results, file_name)
         print(f"Saved student_search_results to {file_name}")
