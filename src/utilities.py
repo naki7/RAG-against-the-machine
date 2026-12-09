@@ -16,7 +16,6 @@ def check_directory(file_path: str | Path) -> None:
 def write_json(data: Any, file_path: str | Path) -> str:
     check_directory(file_path)
 
-    print(data)
     with open(file_path, 'w', encoding="utf-8") as file:
         json.dump(data, file, indent=2)
         file.write('\n')
