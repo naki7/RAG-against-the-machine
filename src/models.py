@@ -1,9 +1,7 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field
 from typing import List
 
 class MinimalSource(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-
     file_path: str
     first_character_index: int
     last_character_index: int
@@ -34,8 +32,6 @@ class MinimalAnswer(MinimalSearchResults):
 
 
 class StudentSearchResults(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-
     search_results: List[MinimalSearchResults]
     k: int
 
