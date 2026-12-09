@@ -31,14 +31,11 @@ def parse_args() -> argparse.Namespace:
 
 class RAG():
     def index(self, max_chunk_size: int) -> None:
-        # arguments = parse_args()
-        # chunk_size = arguments.max_chunk_size
         indexer(max_chunk_size)
         print("Ingestion complete! Indices saved under data/processed/")
 
     def search_dataset(self, dataset_path: str, k: int,
                        save_directory: str) -> None:
-        # Now do POST
         dataset = read_json(dataset_path)
         search_results = {"search_results": retriever(dataset, k), "k": k}
         StudentSearchResults.model_validate(search_results)

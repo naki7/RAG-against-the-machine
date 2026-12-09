@@ -12,11 +12,6 @@ def load_chunks(path: str) -> Any:
 
 def bm_retriever(query: str, k: int) -> list[Any]:
     chunks = load_chunks('./data/processed/index.json')
-    # documents = [
-    #     "The server starts using the start method.",
-    #     "The database connection is configured here.",
-    #     "The API server handles incoming requests.",
-    # ]
     results = {}
 
     """
@@ -39,8 +34,6 @@ def bm_retriever(query: str, k: int) -> list[Any]:
     query = query.lower()
     terms = query.split()
     norm_chunks = []
-    # terms[-1] = terms[-1].rstrip('?')
-    # num_terms = len(terms)
     num_chunks = 0
     for file in chunks:
         num_chunks += len(file)
@@ -60,17 +53,17 @@ def bm_retriever(query: str, k: int) -> list[Any]:
         idfs[term] = total
 
     i = 0
+    k1 = 0.1
+    b = 0.01
     for chunk in norm_chunks:
         results[i] = 0
-        # print(doc)
         for idf in idfs:
             count = chunk.count(idf)
-            # print(idf, count)
             if count != 0:
-                value = log((num_chunks + 1) / (idfs[idf] + 1))
-                # print(num_chunks, idfs[idf], value)
-                result = value * ((count * (2.2)) / (count) + 1.2 * (1 - 0.75 + (0.75 * (len(chunk) / avg_len))))
-                # print(result)
+                value = log(1 + ((num_chunks - idfs[idf]) + 0.5) / (idfs[idf] + 0.5))
+                numirator = count * (k1 + 1)
+                denumirator = count + (k1 * (1 - b + (b * (len(chunk) / avg_len))))
+                result = value * (numirator / denumirator)
                 results[i] += result
         i += 1
 
