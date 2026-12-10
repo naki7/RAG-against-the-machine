@@ -1,7 +1,30 @@
 from vllm import LLM, SamplingParams
 import torch
+import json
 from huggingface_hub import hf_hub_download
 from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel, PreTrainedTokenizer
+from typing import Any
+from utilities import read_json
+
+
+def contextualizer(prompt: str, context: list[Any]) -> str:
+    source = {
+        "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/layers/fused_moe/fused_batched_moe.py",
+        "first_character_index": 28001,
+        "last_character_index": 30000
+    }
+    add_info = ""
+    index = ""
+    with open("data/processed/index.json", "r", encoding="utf-8") as file:
+        index = json.load(file)
+    for chunk in index:
+        if source["file_path"] != chunk["path"]:
+            continue
+        if source["first_character_index"] != chunk["start_i"]:
+            continue
+        add_info = chunk["content"]
+    context = f"Using this extra data: {add_info},\n Complete the response to this query: {prompt},\n Answer: "
+    return context
 
 
 class MiniLLM():
@@ -44,13 +67,43 @@ class MiniLLM():
             param.requires_grad = False
 
     def gen_response(self, prompt: str) -> str:
-        print(self._model.can_generate())
+        id_tensor = torch.tensor(
+            [self._tokenizer.encode(prompt, add_special_tokens=False)],
+            device=self._device,
+            dtype=torch.long
+        )
+        with torch.no_grad():
+            output = self._model(input_ids=id_tensor)
+        logits = output.logits[0, -1].tolist()
+        float_logits = [float(x) for x in logits]
+        vocab_name = self._tokenizer.vocab_files_names.get('vocab_file', "vocab.json")
+        vocab_path = hf_hub_download(
+            repo_id=self._model_name,
+            filename=vocab_name
+        )
+        with open(vocab_path, "r", encoding="utf-8") as vocab_file:
+            vocab = json.load(vocab_file)
+        # print(type(vocab), len(vocab))
+        tokenized = {
+            token_id: float_logits[token_id] for token_id in vocab.values() if 0 <= token_id < len(vocab)
+        }
+        top_token = max(tokenized, key=lambda token: tokenized[token])
+        # print(top_token)
+        # print(self._tokenizer.decode(top_token, skip_special_tokens=True))
+        return self._tokenizer.decode(top_token, skip_special_tokens=True)
 
 
 def generator() -> str:
+    prompt = "What activation formats does the fused batched MoE layer return in vLLM?"
+    context = contextualizer(prompt, [])
     llm = MiniLLM()
-    llm.gen_response("What activation formats does the fused batched MoE layer return in vLLM?")
-
+    full_response = ""
+    full_context = context
+    for i in range(0, 20):
+        response = llm.gen_response(full_context)
+        full_response += f"{response}"
+        full_context += f"{context}{full_response}"
+        print(full_response)
 
 def main() -> None:
     generator()
