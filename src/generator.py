@@ -2,26 +2,28 @@ from vllm import LLM, SamplingParams
 import torch
 import json
 from typing import Any
+from utilities import read_json
 
 
-def contextualizer(prompt: str, context: list[Any]) -> str:
-    source = {
-        "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/layers/fused_moe/fused_batched_moe.py",
-        "first_character_index": 28001,
-        "last_character_index": 30000
-    }
+def contextualizer(prompt: str, sources: list[Any]) -> str:
+    # source = {
+    #     "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/layers/fused_moe/fused_batched_moe.py",
+    #     "first_character_index": 28001,
+    #     "last_character_index": 30000
+    # }
     add_info = ""
     index = ""
     with open("data/processed/index.json", "r", encoding="utf-8") as file:
         index = json.load(file)
-    for chunk in index:
-        if source["file_path"] != chunk["path"]:
-            continue
-        if source["first_character_index"] != chunk["start_i"]:
-            continue
-        add_info = chunk["content"]
-    context = f"Using this extra data: {add_info},\n Complete the response to this query: {prompt},\n Answer: "
-    return context
+    for source in sources:
+        for chunk in index:
+            if source["file_path"] != chunk["path"]:
+                continue
+            if source["first_character_index"] != chunk["start_i"]:
+                continue
+            add_info = f'{add_info}\n{chunk["content"]}'
+    context = f"Using this extra data: {add_info},\n Complete the response to this query: "
+    return f"{context[0: 1900 - 8 - len(prompt)]}\nprompt:{prompt}"
 
 
 class MiniVLLM():
@@ -57,19 +59,39 @@ class MiniVLLM():
             )
 
 
-def generator() -> str:
-    prompt = "What activation formats does the fused batched MoE layer return in vLLM?"
-    context = contextualizer(prompt, [])
+def generator(input_path: str, output_path: str) -> list[str]:
+    # prompt = "What activation formats does the fused batched MoE layer return in vLLM?"
+    search_results = read_json(input_path)["search_results"]
+    # context = contextualizer(prompt, [])
+    contexts = []
+    results = []
 
     mini_llm = MiniVLLM()
-    outputs = mini_llm.llm.generate(context)
+    for question in search_results:
+        context = contextualizer(question["question"], question["retrieved_sources"])
+        contexts.append(context)
+        # print(context)
+    outputs = mini_llm.llm.generate(contexts[0: 5])
     for output in outputs:
-        # prompt = output.prompt
-        generated_text = output.outputs[0].text
-        print(f"Prompt: {prompt!r}, Generated text: {generated_text!r}")
+        print(output.prompt)
+        print(output.outputs[0].text)
+    # print(outputs[0].outputs[0].text)
+    # print(type(outputs[0].outputs[0].text))
+    # for output in outputs:
+    #     print(type(output))
+    #     results.append(output.outputs[0].text)
+    # print(results)
+    # outputs = mini_llm.llm.generate(context)
+    # for output in outputs:
+    #     # prompt = output.prompt
+    #     generated_text = output.outputs[0].text
+    #     print(f"Prompt: {prompt!r}, Generated text: {generated_text!r}")
+
+    return results
 
 def main() -> None:
-    generator()
+    generator("data/output/search_results/UnansweredQuestions/dataset_docs_public.json",
+              "data/output/search_results_and_answer/UnansweredQuestions")
 
 
 if __name__ == "__main__":
