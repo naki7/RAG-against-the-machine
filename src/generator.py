@@ -188,9 +188,10 @@ def generator() -> str:
         gpu_memory_utilization=0.5,
         enforce_eager=True,
         enable_mm_embeds=True,
-        limit_mm_per_prompt={"image": 0, "video": {"count": 0, "allow_embeds": False}}
+        limit_mm_per_prompt={"image": 0, "video": {"count": 0, "allow_embeds": False}},
+        max_model_len=1900
         )
-    outputs = llm.generate(prompts, sampling_params)
+    outputs = llm.generate(prompts)
     for output in outputs:
         prompt = output.prompt
         generated_text = output.outputs[0].text
