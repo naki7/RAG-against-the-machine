@@ -22,8 +22,8 @@ def contextualizer(prompt: str, sources: list[Any]) -> str:
             if source["first_character_index"] != chunk["start_i"]:
                 continue
             add_info = f'{add_info}\n{chunk["content"]}'
-    context = f"Using this extra data: {add_info},\n Complete the response to this query: "
-    return f"{context[0: 1900 - 8 - len(prompt)]}\nprompt:{prompt}"
+    context = f"Using this extra context: [{add_info}]"
+    return f"{context[0: 1900 - 8 - len(prompt)]}\n\nGive a single sentence answer to this prompt without extra whitespace: {prompt}"
 
 
 class MiniVLLM():
@@ -71,10 +71,21 @@ def generator(input_path: str, output_path: str) -> list[str]:
         context = contextualizer(question["question"], question["retrieved_sources"])
         contexts.append(context)
         # print(context)
-    outputs = mini_llm.llm.generate(contexts[0: 5])
+    sampling_params = SamplingParams(
+        temperature=0.7,
+        top_p=0.8,
+        top_k=20,
+        repetition_penalty=1.05,
+        detokenize=True,
+        max_tokens=256
+    )
+    outputs = mini_llm.llm.generate(contexts[0: 5], sampling_params)
     for output in outputs:
-        print(output.prompt)
-        print(output.outputs[0].text)
+        prompt = output.prompt
+        generated_text = output.outputs[0].text
+        print(f"Prompt:    {prompt!r}")
+        print(f"Output:    {generated_text!r}")
+        print("-" * 60)
     # print(outputs[0].outputs[0].text)
     # print(type(outputs[0].outputs[0].text))
     # for output in outputs:
