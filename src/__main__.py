@@ -1,10 +1,11 @@
 import fire
 import argparse
 from pathlib import Path
-from models import StudentSearchResults
+from models import StudentSearchResults, StudentSearchResultsAndAnswer
 from utilities import read_json, write_json
 from indexer import indexer
 from retriever import retriever
+from generator import generator
 
 
 
@@ -42,6 +43,19 @@ class RAG():
         file_name = f'{save_directory}/{Path(dataset_path).name}'
         write_json(search_results, file_name)
         print(f"Saved student_search_results to {file_name}")
+
+    # def evaluate_student_search_results()
+
+    def answer_dataset(self, student_search_results_path: str,
+                       save_directory: str) -> None:
+        student_search_results = read_json(student_search_results_path)
+        search_results = student_search_results["search_results"]
+        search_k = student_search_results["k"]
+        search_answers = {"search_results": generator(search_results), "k": search_k}
+        StudentSearchResultsAndAnswer.model_validate(search_answers)
+        file_name = f'{save_directory}/{Path(student_search_results_path).name}'
+        write_json(search_answers, file_name)
+        print(f"Saved student_search_results_and_answer to {file_name}")
 
 
 if __name__ == "__main__":

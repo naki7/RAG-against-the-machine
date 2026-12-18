@@ -3,6 +3,7 @@ import torch
 import json
 from typing import Any
 from utilities import read_json
+from models import MinimalAnswer
 
 
 class MiniVLLM():
@@ -101,32 +102,37 @@ def contextualizer(prompt: str, sources: list[Any], llm: MiniVLLM) -> dict[str, 
     return message
 
 
-def generator(input_path: str, output_path: str) -> list[str]:
-    search_results = read_json(input_path)["search_results"]
+def generator(input_data: list[dict[Any]] | dict[Any]) -> list[str] | None:
     messages = []
-    results = []
+    search_answers = []
+    single_input = False
 
     mini_llm = MiniVLLM()
-    for question in search_results:
-        message = contextualizer(question["question"], question["retrieved_sources"], mini_llm)
-        messages.append(message)
+    if type(input_data) == dict:
+        single_input = True
+        messages = [contextualizer(input_data["question"], input_data["retrieved_sources"], mini_llm)]
+    else:
+        for question in input_data:
+            message = contextualizer(question["question"], question["retrieved_sources"], mini_llm)
+            messages.append(message)
     params = SamplingParams(
         temperature=0,
         max_tokens=64,
         repetition_penalty=1.05,
     )
-    outputs = mini_llm.llm.chat(messages[0: 5], params, chat_template_kwargs={"enable_thinking": False})
-    for output in outputs:
-        answer = output.outputs[0].text.strip()
-        print(answer)
+    outputs = mini_llm.llm.chat(messages, params, chat_template_kwargs={"enable_thinking": False})
+    if single_input is True:
+        print(outputs[0].outputs[0].text.strip())
+        return None
+    for i in range(0, len(outputs)):
+        answer = outputs[i].outputs[0].text.strip()
+        validated_answer = {
+            "question_id": input_data[i]["question_id"],
+            "question": input_data[i]["question"],
+            "retrieved_sources": input_data[i]["retrieved_sources"],
+            "answer": answer
+        }
+        MinimalAnswer.model_validate(validated_answer)
+        search_answers.append(validated_answer)
 
-    return results
-
-
-def main() -> None:
-    generator("data/output/search_results/UnansweredQuestions/dataset_docs_public.json",
-              "data/output/search_results_and_answer/UnansweredQuestions")
-
-
-if __name__ == "__main__":
-    main()
+    return search_answers
