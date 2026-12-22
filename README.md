@@ -18,3 +18,12 @@
 [Elasticsearch](https://www.elastic.co/docs/solutions/search/full-text/how-full-text-works)
 [TF-IDF](https://en.wikipedia.org/wiki/Tf%E2%80%93idf)
 [BM25 and Elasticsearch](https://www.elastic.co/blog/practical-bm25-part-2-the-bm25-algorithm-and-its-variables)
+
+### Progress Bars
+[tqdm](https://tqdm.github.io/docs/tqdm/)
+
+### CLI Command lines
+[Python Fire](https://google.github.io/python-fire/)
+
+### Implementing the vLLM
+[vLLM](https://docs.vllm.ai/en/latest/usage/)

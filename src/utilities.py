@@ -4,7 +4,6 @@ from pathlib import Path
 
 
 def read_json(file_path: str) -> Any:
-    # add error throwing
     with open(file_path, 'r', encoding='utf-8') as file:
         return json.load(file)
 
