@@ -1,4 +1,5 @@
 import json
+from tqdm import tqdm
 from typing import Any
 from math import log
 from models import MinimalSource, MinimalSearchResults
@@ -91,7 +92,7 @@ def retriever(queries: str | list[Any],
     if type(queries) == str:
         return bm_retriever(queries, k)
     search_results = []
-    for query in queries['rag_questions']:
+    for query in tqdm(queries['rag_questions'], "Queries retrieved"):
         result = {
             "question_id": query['question_id'],
             "question": query['question'],

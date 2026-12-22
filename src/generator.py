@@ -1,6 +1,7 @@
 from vllm import LLM, SamplingParams
 import torch
 import json
+from tqdm import tqdm
 from typing import Any
 from utilities import read_json
 from models import MinimalAnswer
@@ -112,7 +113,7 @@ def generator(input_data: list[dict[Any]] | dict[Any]) -> list[str] | str:
         single_input = True
         messages = [contextualizer(input_data["question"], input_data["retrieved_sources"], mini_llm)]
     else:
-        for question in input_data:
+        for question in tqdm(input_data, "Contexts built"):
             message = contextualizer(question["question"], question["retrieved_sources"], mini_llm)
             messages.append(message)
     params = SamplingParams(
