@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Any
 import json
+from tqdm import tqdm
 
 
 def check_directory(path: str | Path) -> None:
@@ -23,11 +24,11 @@ def write_index(chunks: Any, path: str | Path) -> None:
         file.write(']')
 
 
-def file_organizer(files: list[Any]) -> dict[str, str]:
+def file_organizer(files: list[Any], file_type: str) -> dict[str, str]:
     stringafied = [str(file) for file in files]
     result = {}
 
-    for file in stringafied:
+    for file in tqdm(stringafied, f"Ingesting {file_type} files"):
         with open(file, 'r', encoding='utf-8') as text:
             temp = text.read()
         result[file] = temp
@@ -42,9 +43,9 @@ def ingest() -> dict[str, Any]:
     py_files = list(source.glob('**/*.py'))
     txt_files = list(source.glob('**/*.txt'))
 
-    results['md'] = file_organizer(md_files)
-    results['py'] = file_organizer(py_files)
-    results['txt'] = file_organizer(txt_files)
+    results['md'] = file_organizer(md_files, "md")
+    results['py'] = file_organizer(py_files, "py")
+    results['txt'] = file_organizer(txt_files, "txt")
 
     return results
 
@@ -173,12 +174,12 @@ def indexer(size: int) -> None:
     raw_data = ingest()
     chunks = []
     if raw_data.get('md') is not None:
-        for file in raw_data['md']:
+        for file in tqdm(raw_data['md'], "chunking md files"):
             chunks.append(main_chunker('md', [file, raw_data['md'][file]], size))
     if raw_data.get('py') is not None:
-        for file in raw_data['py']:
+        for file in tqdm(raw_data['py'], "chunking py files"):
             chunks.append(main_chunker('py', [file, raw_data['py'][file]], size))
     if raw_data.get('txt') is not None:
-        for file in raw_data['txt']:
+        for file in tqdm(raw_data['txt'], "chunking txt files"):
             chunks.append(main_chunker('txt', [file, raw_data['txt'][file]], size))
     write_index(chunks, './data/processed/index.json')

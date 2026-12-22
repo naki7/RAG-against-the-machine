@@ -1,33 +1,10 @@
 import fire
-import argparse
 from pathlib import Path
 from models import StudentSearchResults, StudentSearchResultsAndAnswer
 from utilities import read_json, write_json
 from indexer import indexer
 from retriever import retriever
 from generator import generator
-
-
-
-def parse_args() -> argparse.Namespace:
-    """
-    Get command-line args and parse them.
-    Also validate minor input values.
-    """
-    parsed = argparse.ArgumentParser(
-        description="Retrieval Augmented Generation system that provides" \
-        "multiple individual steps that can be used as one pipeline."
-    )
-
-    parsed.add_argument(
-        "--max_chunk_size",
-        default=2000,
-        help="specifies the number of characters that can be used per chunk" \
-        "during indexing. This should not be less than 1 nor greater than 2000"
-    )
-
-    return parsed.parse_args()
-
 
 
 class RAG():
