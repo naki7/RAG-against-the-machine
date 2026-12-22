@@ -31,20 +31,46 @@ def parse_args() -> argparse.Namespace:
 
 
 class RAG():
-    def index(self, max_chunk_size: int) -> None:
+    def index(self, max_chunk_size: int) -> str:
         indexer(max_chunk_size)
-        print("Ingestion complete! Indices saved under data/processed/")
+        return "Ingestion complete! Indices saved under data/processed/"
+
+    def search(self, query: str, k: int) -> str:
+        search_results = retriever(query, k)
+        results_return = ""
+        for result in search_results:
+            results_return += result['file_path']
+            results_return += f" [{result['first_character_index']}:"
+            results_return += f"{result['last_character_index']}]"
+            k -= 1
+            if k != 0:
+                results_return += '\n'
+        return results_return
 
     def search_dataset(self, dataset_path: str, k: int,
-                       save_directory: str) -> None:
+                       save_directory: str) -> str:
         dataset = read_json(dataset_path)
         search_results = {"search_results": retriever(dataset, k), "k": k}
         StudentSearchResults.model_validate(search_results)
         file_name = f'{save_directory}/{Path(dataset_path).name}'
         write_json(search_results, file_name)
-        print(f"Saved student_search_results to {file_name}")
+        return f"Saved student_search_results to {file_name}"
 
-    # def evaluate_student_search_results()
+    def answer(self, query: str, k: int) -> str:
+        context = self.search(query, k)
+        context = context.split('\n')
+        sources = {"question_id": 'q1', "question": query,
+                   "retrieved_sources": []}
+        for source in context:
+            temp = source.split(' ')
+            temp_source = {}
+            temp_source["file_path"] = temp[0]
+            temp = temp[1].strip('[]').split(':')
+            temp_source["first_character_index"] = int(temp[0])
+            temp_source["last_character_index"] = int(temp[1])
+            sources["retrieved_sources"].append(temp_source)
+
+        return generator(sources)
 
     def answer_dataset(self, student_search_results_path: str,
                        save_directory: str) -> None:
@@ -55,7 +81,9 @@ class RAG():
         StudentSearchResultsAndAnswer.model_validate(search_answers)
         file_name = f'{save_directory}/{Path(student_search_results_path).name}'
         write_json(search_answers, file_name)
-        print(f"Saved student_search_results_and_answer to {file_name}")
+        return f"Saved student_search_results_and_answer to {file_name}"
+
+    # def evaluate(student_search_results_path: str, dataset_path: str) -> str:
 
 
 if __name__ == "__main__":

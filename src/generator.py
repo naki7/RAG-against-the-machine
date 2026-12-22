@@ -102,7 +102,7 @@ def contextualizer(prompt: str, sources: list[Any], llm: MiniVLLM) -> dict[str, 
     return message
 
 
-def generator(input_data: list[dict[Any]] | dict[Any]) -> list[str] | None:
+def generator(input_data: list[dict[Any]] | dict[Any]) -> list[str] | str:
     messages = []
     search_answers = []
     single_input = False
@@ -122,8 +122,7 @@ def generator(input_data: list[dict[Any]] | dict[Any]) -> list[str] | None:
     )
     outputs = mini_llm.llm.chat(messages, params, chat_template_kwargs={"enable_thinking": False})
     if single_input is True:
-        print(outputs[0].outputs[0].text.strip())
-        return None
+        return outputs[0].outputs[0].text.strip()
     for i in range(0, len(outputs)):
         answer = outputs[i].outputs[0].text.strip()
         validated_answer = {
