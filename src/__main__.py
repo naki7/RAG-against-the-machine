@@ -5,6 +5,7 @@ from utilities import read_json, write_json
 from indexer import indexer
 from retriever import retriever
 from generator import generator
+from evaluator import recall_k
 
 
 class RAG():
@@ -60,7 +61,13 @@ class RAG():
         write_json(search_answers, file_name)
         return f"Saved student_search_results_and_answer to {file_name}"
 
-    # def evaluate(student_search_results_path: str, dataset_path: str) -> str:
+    def evaluate(self, student_search_results_path: str, dataset_path: str) -> str:
+        results_file = read_json(student_search_results_path)
+        results = results_file["search_results"]
+        dataset_file = read_json(dataset_path)
+        dataset = dataset_file["rag_questions"]
+
+        return recall_k(results, dataset)
 
 
 if __name__ == "__main__":
